@@ -1,42 +1,22 @@
- 
 {% extends "base.html" %}
-{% block title %}Reports | FaceAttend{% endblock %}
-{% block page_heading %}Attendance Reports{% endblock %}
-
+{% block title %}Reports | FaceTrack{% endblock %}
 {% block content %}
-<section class="welcome">
-    <div>
-        <h1>Attendance History</h1>
-        <p>Review attendance records saved by face recognition.</p>
-    </div>
-    <button class="button button-cyan" onclick="window.print()" >Print Report</button>
-</section>
-
+<div class="head"><div><h1>Attendance reports</h1><p>Latest {{ records|length }} records</p></div></div>
 <section class="panel">
-    <div class="panel-heading">
-        <div><h3>Attendance Records</h3><p>Latest 200 records</p></div>
-        <span class="tag">{{ records|length }} RECORDS</span>
-    </div>
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr><th>STUDENT</th><th>ROLL NUMBER</th><th>DATE</th><th>TIME</th><th>STATUS</th></tr>
-            </thead>
-            <tbody>
-            {% for record in records %}
-                <tr>
-                    <td>{{ record["name"] }}</td>
-                    <td>{{ record["roll_no"] }}</td>
-                    <td>{{ record["date"] }}</td>
-                    <td>{{ record["time"] }}</td>
-                    <td><span class="badge-success">● Recorded</span></td>
-                </tr>
-            {% else %}
-                <tr><td colspan="5" class="empty">No attendance records found.</td></tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
+  <div class="tools">
+    <input type="search" placeholder="Search records" data-filter="#rep tbody tr">
+    <button class="btn ghost" type="button" data-export="#rep">Download CSV</button>
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+  </div>
+  <div class="tw"><table id="rep" class="stack">
+    <thead><tr><th>Student</th><th>Roll number</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+      <tr><td data-label="Student">{{ r['name'] }}</td><td data-label="Roll number">{{ r['roll_no'] }}</td><td data-label="Date">{{ r['date'] }}</td><td data-label="Time">{{ r['time'] }}</td><td data-label="Status"><span class="pill">Present</span></td></tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">No attendance records yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
 </section>
 {% endblock %}

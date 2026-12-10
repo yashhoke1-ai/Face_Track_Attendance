@@ -1,40 +1,14 @@
 {% extends "base.html" %}
-
+{% block title %}{{ student['name'] }} | FaceTrack{% endblock %}
 {% block content %}
-<h1>Student Profile</h1>
-
-<p><strong>Student ID:</strong> {{ student['id'] }}</p>
-
-{% if student['photo_path'] %}
-    <p>Photo path: {{ student['photo_path'] }}</p>
-{% endif %}
-
-<form
-    method="POST"
-    action="{{ url_for('edit_student', student_id=student['id']) }}"
->
-    <label for="name">Student Name</label>
-    <input
-        type="text"
-        id="name"
-        name="name"
-        value="{{ student['name'] }}"
-        required
-    >
-
-    <label for="roll_no">Roll Number</label>
-    <input
-        type="text"
-        id="roll_no"
-        name="roll_no"
-        value="{{ student['roll_no'] }}"
-        required
-    >
-
-    <button type="submit">Save Changes</button>
-</form>
-
-<p>
-    <a href="{{ url_for('students_page') }}">Back to Students</a>
-</p>
+<div class="head"><div><h1>{{ student['name'] }}</h1><p>Roll number {{ student['roll_no'] }}</p></div>
+  <a class="btn ghost" href="{{ url_for('students_page') }}">Back to students</a></div>
+<section class="panel profile">
+  <img class="thumb" alt="Photo of {{ student['name'] }}" src="{{ url_for('face_image', filename=student['photo_path'].replace('\\','/').split('/')[-1]) }}">
+  <form method="POST" action="{{ url_for('edit_student', student_id=student['id']) }}" style="max-width:420px">
+    <label for="name">Full name</label><input type="text" id="name" name="name" value="{{ student['name'] }}" required>
+    <label for="roll_no">Roll number</label><input type="text" id="roll_no" name="roll_no" value="{{ student['roll_no'] }}" required>
+    <button class="btn" type="submit">Save changes</button>
+  </form>
+</section>
 {% endblock %}

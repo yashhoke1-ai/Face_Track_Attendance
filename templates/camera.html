@@ -1,103 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Live Camera | FaceAttend{% endblock %}
-{% block page_heading %}Live Face Recognition{% endblock %}
-
+{% block title %}Take attendance | FaceTrack{% endblock %}
 {% block content %}
-<section class="welcome">
-    <div>
-        <h1>Live Camera <span class="cyan">◎</span></h1>
-        <p>Recognize registered faces and record attendance automatically.</p>
+<div class="head"><div><h1>Take attendance</h1><p>Each student is recorded once per day.</p></div></div>
+<div class="cols">
+  <section class="panel">
+    <div class="stage" id="stage">
+      <video id="cam" autoplay playsinline muted></video>
+      <div class="frame"></div><div class="scan"></div>
+      <div id="state" class="state">Starting camera...</div>
     </div>
-    <span class="status-pill"><span class="online-dot"></span> Camera page open</span>
-</section>
-
-<section class="content-grid camera-layout">
-    <article class="panel">
-        <div class="panel-heading">
-            <div>
-                <h3>Recognition Feed</h3>
-                <p>Look toward your laptop webcam</p>
-            </div>
-            <span class="tag">LIVE</span>
-        </div>
-
-        <!-- REPLACED the <img src="video_feed"> with these three lines -->
-        <video id="cam" class="live-video" autoplay playsinline muted></video>
-        <canvas id="snap" hidden></canvas>
-        <div id="result" class="notice">Starting camera…</div>
-
-        <div class="panel-footer">
-            Recognized students are recorded once per day.
-        </div>
-    </article>
-
-    <article class="panel">
-        <div class="panel-heading">
-            <div>
-                <h3>Recognition Guide</h3>
-                <p>For best results</p>
-            </div>
-        </div>
-        <div class="guide-step"><span>01</span>
-            <div><strong>Face the camera</strong>
-                <p>Keep your face in view.</p>
-            </div>
-        </div>
-        <div class="guide-step"><span>02</span>
-            <div><strong>Use good lighting</strong>
-                <p>Avoid strong backlighting.</p>
-            </div>
-        </div>
-        <div class="guide-step"><span>03</span>
-            <div><strong>Check the result</strong>
-                <p>Look for the attendance status in the video.</p>
-            </div>
-        </div>
-        <a class="button button-cyan full-button" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
-    </article>
-</section>
+    <canvas id="snap" hidden></canvas>
+  </section>
+  <section class="panel">
+    <h3>This session</h3>
+    <ul class="log" id="log"><li class="mute" id="none">No one checked in yet.</li></ul>
+    <h3 style="margin-top:24px">Tips</h3>
+    <ol class="steps"><li>Face the camera, one student at a time.</li><li>Use even lighting, not a bright window behind.</li><li>Allow camera access when the browser asks.</li></ol>
+  </section>
+</div>
 {% endblock %}
-
-
-{# ADD THIS NEW BLOCK AT THE VERY BOTTOM #}
 {% block scripts %}
 <script>
-    const video = document.getElementById("cam");
-    const canvas = document.getElementById("snap");
-    const result = document.getElementById("result");
-    let busy = false;
-
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
-        .then(stream => {
-            video.srcObject = stream;
-            result.textContent = "Look at the camera";
-            setInterval(scan, 1500);
-        })
-        .catch(() => {
-            result.textContent = "Camera blocked. Allow permission and use an HTTPS link.";
-        });
-
-    async function scan() {
-        if (busy || !video.videoWidth) return;
-        busy = true;
-        canvas.width = 480;
-        canvas.height = 480 * video.videoHeight / video.videoWidth;
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-        try {
-            const r = await fetch("{{ url_for('recognize') }}", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ image: canvas.toDataURL("image/jpeg", 0.8) })
-            });
-            const d = await r.json();
-            result.textContent =
-                d.status === "marked" ? `✓ ${d.name} (${d.roll_no}) marked present` :
-                    d.status === "already" ? `${d.name} already marked today` :
-                        d.status === "unknown" ? "Face not recognized" : "No face detected";
-        } catch {
-            result.textContent = "Connection error";
-        }
-        busy = false;
-    }
+const video=document.getElementById("cam"),canvas=document.getElementById("snap"),
+      state=document.getElementById("state"),stage=document.getElementById("stage"),log=document.getElementById("log");
+let busy=false;
+function show(t,c){state.textContent=t;state.className="state "+(c||"")}
+function addLog(d){const n=document.getElementById("none");if(n)n.remove();
+  const li=document.createElement("li");
+  li.innerHTML="<span><strong></strong> <span class='mute'></span></span><span class='mute'></span>";
+  li.querySelector("strong").textContent=d.name;li.querySelector("span span").textContent=d.roll_no;
+  li.lastChild.textContent=new Date().toLocaleTimeString();log.prepend(li)}
+navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}}).then(s=>{
+  video.srcObject=s;show("Look at the camera");stage.classList.add("live");setInterval(scan,1500)
+}).catch(()=>show("Camera blocked. Allow access and open the site over HTTPS.","err"));
+async function scan(){
+  if(busy||!video.videoWidth)return;busy=true;
+  canvas.width=480;canvas.height=480*video.videoHeight/video.videoWidth;
+  canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+  try{
+    const r=await fetch("{{ url_for('recognize') }}",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({image:canvas.toDataURL("image/jpeg",.8)})});
+    if(r.status===401){show("Session expired. Sign in again.","err");busy=false;return}
+    const d=await r.json();
+    if(d.status==="marked"){show(d.name+" is marked present","ok");addLog(d);stage.classList.add("hit");setTimeout(()=>stage.classList.remove("hit"),900);if(navigator.vibrate)navigator.vibrate(80)}
+    else if(d.status==="already")show(d.name+" was already marked today","warn");
+    else if(d.status==="unknown")show("Face not recognized","warn");
+    else show("No face detected");
+  }catch(e){show("Connection problem. Retrying...","err")}
+  busy=false}
 </script>
 {% endblock %}

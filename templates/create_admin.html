@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Add admin | FaceTrack{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Add an admin</h1><p>New admins can manage students and attendance.</p></div></div>
+<section class="panel" style="max-width:460px">
+<form method="POST" action="{{ url_for('create_admin_account') }}">
+  <label>Username</label><input type="text" name="username" required>
+  <label>Email (optional)</label><input type="email" name="email">
+  <label>Password (8+ characters)</label><input type="password" name="password" minlength="8" required>
+  <label>Confirm password</label><input type="password" name="confirm_password" minlength="8" required>
+  <button class="btn" type="submit">Create admin</button>
+  <a class="btn ghost" href="{{ url_for('dashboard') }}">Cancel</a>
+</form></section>
+{% endblock %}

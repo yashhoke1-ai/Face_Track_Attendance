@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth">
+  <aside class="auth-side">
+    <a class="logo" href="#"><span class="mark"></span>FaceTrack</a>
+    <div><h1>Attendance that takes itself.</h1><p>Students look at the camera. Their attendance is recorded once for the day.</p></div>
+    <span class="mute" style="color:#9fc4c1">Admin access only</span>
+  </aside>
+  <section class="auth-main"><div class="auth-card">
+    <a class="logo auth-logo" href="#"><span class="mark"></span>FaceTrack</a>
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}
+      <div class="flash {{ 'bad' if c in ('error','danger') else 'good' if c == 'success' else 'info' }}">{{ m }}</div>
+    {% endfor %}{% endwith %}
+    {% block auth %}{% endblock %}
+  </div></section>
+</div>
+{% endblock %}
